@@ -14,3 +14,7 @@ const KAPAL=[
 'TB.TERMINAL VIEW',
 'TB.WARUNA JAYA',
 ];
+// Data tetap per kapal: terisi otomatis di laporan. stempel dicetak permanen di kolom tanda tangan Nakhoda (w dan h = ukuran gambar dalam piksel).
+const DATA={
+'TB.MASTER SATU':{me:'NIIGATA 6L28HX',ae1:'CUMMINS 6BT 5.9 GM100',ae2:'CUMMINS 6BT 5.9 GM100',stempel:{file:'stempel-master-satu.png',w:593,h:600}},
+};

@@ -8,18 +8,18 @@ const BAGIAN=[
  {t:4,judul:'Kompresor',kol:['Kom. 1','Kom. 2'],baris:[['4.1','Level oli','','lv'],['4.2','Tekanan udara pengisian','kg/cm²','n'],['4.3','Temperatur sistem pendingin air laut','°C','n'],['4.4','Tekanan udara kontrol','kg/cm²','n'],['4.5','Lama waktu pengisian','tulis satuannya, misalnya 15 menit','t']]},
  {t:6,judul:'Sistem propulsi',kol:['Kiri','Kanan'],baris:[['6.1','Level oli pelumas','','lv'],['6.2','Visual kondisi oli pelumas','','vis'],['6.3','Tekanan oli pelumas','kg/cm²','n'],['6.4','Tekanan oli kemudi/hidrolik','kg/cm²','n'],['6.5','Suhu pendingin air laut','°C','mk']]}];
 const TANGKI=['Tangki 1S','Tangki 1P','Tangki 2S','Tangki 2P','Tangki C','Tangki Harian P','Tangki Harian S'],OLI=['Medripal','Meditran','Hidrolik/Turalik','Masri RG 100','Lain-lain'];
-const TTD={buat:'Dibuat Oleh',setuju:'Disetujui Oleh'};
+const TTD={buat:'Dibuat Oleh',setuju:'Disetujui Oleh',tahu:'Diketahui Oleh'};
 const BLN='Januari Februari Maret April Mei Juni Juli Agustus September Oktober November Desember'.split(' ');
 
 // Letak setiap isian di form.docx: [tabel, baris, sel]
-const SEL={kapal:[0,0,1],tgl:[0,0,3],bln:[0,0,5],thn:[0,0,7],me:[0,1,1],ae1:[0,1,3],ae2:[0,1,5],ae3:[0,1,7],prop:[0,2,1],robawal:[5,3,0],bunker:[5,3,1],robakhir:[5,3,2],nbuat:[7,2,1],jbuat:[7,3,1],nsetuju:[7,2,3]};
+const SEL={kapal:[0,0,1],tgl:[0,0,3],bln:[0,0,5],thn:[0,0,7],me:[0,1,1],ae1:[0,1,3],ae2:[0,1,5],ae3:[0,1,7],prop:[0,2,1],robawal:[5,3,0],bunker:[5,3,1],robakhir:[5,3,2],nbuat:[7,2,1],jbuat:[7,3,1],nsetuju:[7,2,3],ntahu:[7,2,5]};
 for(const b of BAGIAN)b.baris.forEach(([no,,,tp],i)=>{const n=tp==='gab'?1:b.kol.length;for(let k=0;k<n;k++)SEL[`${no}|${k}`]=[b.t,3+i,3+k];SEL[no+'|ket']=[b.t,3+i,3+n]});
 TANGKI.forEach((_,i)=>{SEL[`cm${i}`]=[5,3,3+i];SEL[`lt${i}`]=[5,4,3+i]});OLI.forEach((_,i)=>SEL[`oli${i}`]=[5,7,1+i]);
 
 // Teks yang dicetak di setiap sel. Kalau kosong, tulisan asli form (cm, L, /, Masinis …) tetap ada.
 function cetak(lap,kapal,tanggal){const v=k=>String(lap.v[k]??'').replace(/\s+/g,' ').trim(),sat=(k,s)=>v(k)?`${v(k)} ${s}`:s,[y,m,d]=tanggal.split('-');
  const o={kapal,tgl:String(+d),bln:BLN[m-1].toUpperCase(),thn:y,prop:v('prop')||PROP.join('/')+' *)',robawal:sat('robawal','L'),bunker:sat('bunker','L'),robakhir:sat('robakhir','L'),
-  nbuat:(lap.ttd.buat?.nama||'').trim(),jbuat:(lap.ttd.buat?.jab||'').trim()||'Masinis …',nsetuju:(lap.ttd.setuju?.nama||'').trim(),catatan:v('catatan')};
+  nbuat:(lap.ttd.buat?.nama||'').trim(),jbuat:(lap.ttd.buat?.jab||'').trim()||'Masinis …',nsetuju:(lap.ttd.setuju?.nama||'').trim(),ntahu:(lap.ttd.tahu?.nama||'').trim(),catatan:v('catatan')};
  for(const k of['me','ae1','ae2','ae3'])o[k]=v(k);
  for(const b of BAGIAN)for(const[no,,,tp]of b.baris){o[no+'|ket']=v(no+'|ket');const dua=(a,c)=>v(a)||v(c)?`${v(a)||'-'} / ${v(c)||'-'}`:'';
   if(tp==='gab')o[no+'|0']=dua(no+'|0',no+'|1');else b.kol.forEach((_,k)=>o[`${no}|${k}`]=tp==='mk'?dua(`${no}|${k}m`,`${no}|${k}k`)||'/':v(`${no}|${k}`))}
@@ -33,12 +33,16 @@ async function hurufPdf(d){const F={};for(const g of['TimesRoman','TimesRomanBol
  const ada=new Set(F.TimesRoman.getCharacterSet());
  // Huruf yang tidak ada di font PDF (misalnya emoji) dibuang
  F.bersih=s=>[...String(s).normalize('NFC').replace(/≥/g,'>=').replace(/≤/g,'<=').replace(/℃/g,'°C')].map(c=>ada.has(c.codePointAt(0))?c:[...c.normalize('NFKD')].filter(k=>ada.has(k.codePointAt(0))).join('')).join('');
- F.pas=(s,p)=>{const w=F[GAYA(p)].widthOfTextAtSize(F.bersih(s),1);return Math.max(4,Math.min(p.z,Math.floor(2*(p.w-1)/(w||1))/2))};return F}
+ F.pas=(s,p)=>{const w=F[GAYA(p)].widthOfTextAtSize(F.bersih(s),1);return Math.max(4,Math.min(p.z,Math.floor(2*(p.w-1)/(w||1))/2))};
+ // Tipe mesin yang panjang dibagi dua baris supaya tetap terbaca di kotak yang sempit
+ F.dua=(k,s,p)=>{if(!/^(me|ae\d)$/.test(k)||F.pas(s,p)>=6)return null;const q=s.split(' ');let b=null;for(let i=1;i<q.length;i++){const L=[q.slice(0,i).join(' '),q.slice(i).join(' ')],z=Math.min(5.5,...L.map(x=>F.pas(x,p)));if(!b||z>b.z)b={L,z}}return b};return F}
+const PITCH=5,STEMPEL=60; // jarak dua baris dan garis tengah stempel, dalam pt
 
 const JUDUL=(i,n)=>'FOTO ENGINE LOGBOOK'+(n>1?` (${i+1} dari ${n})`:'');
 async function buatPdf(lap,kapal,tanggal,foto=[]){await muat('pdf-lib.min.js',()=>window.PDFLib);
  const d=await PDFLib.PDFDocument.load(await ambil('form.pdf')),F=await hurufPdf(d),h=d.getPage(0),o=cetak(lap,kapal,tanggal);
- for(const k in o){const p=POSISI[k],s=F.bersih(o[k]);if(!s)continue;const f=F[GAYA(p)],z=F.pas(s,p),w=f.widthOfTextAtSize(s,z);h.drawText(s,{x:p.a==='c'?p.x-w/2:p.a==='r'?p.x-w:p.x,y:p.y+(p.z-z)*.3,size:z,font:f})}
+ for(const k in o){const p=POSISI[k],s=F.bersih(o[k]);if(!s)continue;const f=F[GAYA(p)],dua=F.dua(k,s,p);if(dua){dua.L.forEach((t,i)=>h.drawText(t,{x:p.x,y:p.y+p.z*.33+(i?-1:1)*PITCH/2-dua.z*.33,size:dua.z,font:f}));continue}const z=F.pas(s,p),w=f.widthOfTextAtSize(s,z);h.drawText(s,{x:p.a==='c'?p.x-w/2:p.a==='r'?p.x-w:p.x,y:p.y+(p.z-z)*.3,size:z,font:f})}
+ const cap=DATA[kapal]?.stempel;if(cap){const p=POSISI.stempel,im=await d.embedPng(await ambil(cap.file)),w=STEMPEL*cap.w/cap.h;h.drawImage(im,{x:p.x-w/2,y:p.y-STEMPEL/2,width:w,height:STEMPEL,blendMode:PDFLib.BlendMode.Multiply})}
  for(const j in TTD){const t=lap.ttd[j];if(!t?.foto)continue;const p=POSISI['ttd_'+j],k=Math.min(p.w/t.w,p.h/t.h),im=await d.embedPng(t.foto);h.drawImage(im,{x:p.x-t.w*k/2,y:p.y-t.h*k/2,width:t.w*k,height:t.h*k})}
  // Foto Engine Logbook: satu foto per halaman, dengan kepala form yang sama
  if(foto.length){const H=h.getHeight(),L=h.getWidth(),[kop]=await d.embedPages([(await PDFLib.PDFDocument.load(await ambil('form.pdf'))).getPage(0)],[{left:0,bottom:H-75,right:L,top:H}]);
@@ -56,7 +60,9 @@ async function buatWord(lap,kapal,tanggal,foto=[],teksUji){await Promise.all([mu
  const ukuran=k=>window.POSISI?.[k]&&!teksUji?F.pas(o[k],POSISI[k]):null,z0=p=>+satu(satu(satu(p,'pPr'),'rPr'),'sz').getAttributeNS(W,'val')/2;
  for(const k in SEL){const p=satu(sel(SEL[k]),'p');
   if(k==='prop'&&!teksUji&&!lap.v.prop)continue;const miring=k==='prop';
-  anak(p,'r').forEach(r=>r.remove());if(!o[k])continue;run(p,o[k],ukuran(k)||z0(p));
+  anak(p,'r').forEach(r=>r.remove());if(!o[k])continue;const dua=!teksUji&&F.dua(k,F.bersih(o[k]),POSISI[k]);
+  if(dua){run(p,dua.L[0],dua.z);const r=p.lastElementChild,t=el('t');r.append(el('br'),t);t.textContent=dua.L[1];const q=satu(p,'pPr');satu(q,'spacing')?.remove();(satu(q,'jc')||satu(q,'rPr')).before(el('spacing',{before:0,after:0,line:PITCH*20,lineRule:'exact'}));continue}
+  run(p,o[k],ukuran(k)||z0(p));
   if(miring){const rp=satu(p.lastElementChild,'rPr');satu(rp,'b').after(el('i'))}}
  if(o.catatan){const p=anak(body,'p').find(p=>/^Catatan/.test(p.textContent));run(p,' '+o.catatan,ukuran('catatan')||z0(p),false)}
  let rels='',nf=0;
@@ -66,6 +72,12 @@ async function buatWord(lap,kapal,tanggal,foto=[],teksUji){await Promise.all([mu
  for(const j in TTD){const t=lap.ttd[j];if(!t?.foto)continue;const tc=sel([7,1,Object.keys(TTD).indexOf(j)]),ps=anak(tc,'p');ps.slice(1).forEach(p=>p.remove());const p=ps[0],q=satu(p,'pPr');
   if(!satu(q,'jc'))satu(q,'rPr').before(el('jc',{val:'center'}));
   p.append(gambar(t,1500000,410000,TTD[j]))}
+ // Stempel ditambatkan di paragraf tepat di atas tabel tanda tangan, di belakang tulisan, supaya tinggi baris form tidak berubah
+ const cap=DATA[kapal]?.stempel;if(cap&&!teksUji){const b=new Uint8Array(await ambil(cap.file));let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode(...b.subarray(i,i+8192));
+  const r=gambar({foto:'data:image/png;base64,'+btoa(s),w:cap.w,h:cap.h},1e9,STEMPEL*12700,'Stempel '+kapal),il=r.getElementsByTagName('wp:inline')[0],cx=+il.firstElementChild.getAttribute('cx'),ns=il.namespaceURI,
+   w=(n,a={},...k)=>{const e=doc.createElementNS(ns,'wp:'+n);for(const i in a)e.setAttribute(i,a[i]);e.append(...k);return e},letak=(n,dari,x)=>{const o=w('posOffset');o.textContent=Math.round(x);return w(n,{relativeFrom:dari},o)},[uk,pr,gr]=il.children;
+  il.replaceWith(w('anchor',{distT:0,distB:0,distL:0,distR:0,simplePos:0,relativeHeight:2,behindDoc:1,locked:0,layoutInCell:1,allowOverlap:1},w('simplePos',{x:0,y:0}),letak('positionH','page',POSISI.stempel.x*12700-cx/2),letak('positionV','paragraph',(POSISI.stempel.dy-STEMPEL/2)*12700),uk,w('wrapNone'),pr,gr));
+  T[7].previousElementSibling.append(r)}
  const akhir=satu(body,'sectPr');
  foto.forEach((f,i)=>{for(const jd of[1,0]){const p=el('p'),q=el('pPr');if(jd)q.append(el('keepNext'),el('pageBreakBefore'));q.append(el('spacing',{before:0,after:jd?120:0}),el('jc',{val:'center'}));p.append(q);
    if(jd){const r=el('r'),rp=el('rPr'),t=el('t');rp.append(el('rFonts',{ascii:'Times New Roman',hAnsi:'Times New Roman',cs:'Times New Roman'}),el('b'),el('sz',{val:22}));t.textContent=JUDUL(i,foto.length);r.append(rp,t);p.append(r)}else p.append(gambar(f,6640000,8380000,JUDUL(i,foto.length)));akhir.before(p)}});

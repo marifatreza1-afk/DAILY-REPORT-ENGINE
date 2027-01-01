@@ -23,11 +23,12 @@ const terisi=()=>BARIS.filter(r=>r.k.some(ada)).length;
 const kepala=(j,p,balik)=>`<div class="top">${balik!=null?`<button data-ke="${e(balik)}">‹ Kembali</button>`:''}<h1>${e(j)}</h1><p>${p}</p></div>`;
 const hKapal=()=>kepala('Daily Report Engine','Pemeriksaan Harian Kapal (FM.TB.406B), bisa diisi tanpa internet.')+
  `<h2>Pilih kapal</h2>${KAPAL.map(k=>`<button class="nav" data-ke="${e(k)}"><span><b>${e(k)}</b></span></button>`).join('')}
- <button class="b alt" id="pasang"${pasang?'':' hidden'}>Pasang aplikasi</button><img src="fleetone.png" alt="Developed by FleetOne" width="800" height="316" style="display:block;width:min(60vw,220px);height:auto;margin:28px auto 0;mix-blend-mode:multiply"><p class="mut" style="text-align:center">versi 1</p>`;
+ <button class="b alt" id="pasang"${pasang?'':' hidden'}>Pasang aplikasi</button><img src="fleetone.png" alt="Developed by FleetOne" width="800" height="316" style="display:block;width:min(60vw,220px);height:auto;margin:28px auto 0;mix-blend-mode:multiply"><p class="mut" style="text-align:center">versi 2</p>`;
 async function hDaftar(k){const L=(await semua(k)).reverse();
  return kepala(k,'Satu laporan untuk satu hari.','')+`<div class="it" style="margin-top:0"><label style="margin:0">Tanggal laporan<input type="date" id="tbaru" value="${kini()}"></label><button class="b" id="buka">Isi laporan</button></div>
- <h2>Laporan tersimpan di HP ini</h2>${L.map(x=>{const n=Object.keys(TTD).filter(j=>x.lap.ttd?.[j]?.foto).length;return`<button class="nav" data-ke="${e(k)}/${x.tgl}"><span><b>${panjang(x.tgl)}</b></span><span class="tag${n===2?' ok':''}">${n===2?'Sudah ditandatangani':`Tanda tangan ${n} / 2`}</span></button>`}).join('')||'<p class="mut" style="margin-top:8px">Belum ada laporan.</p>'}`}
+ <h2>Laporan tersimpan di HP ini</h2>${L.map(x=>{const n=Object.keys(TTD).filter(j=>x.lap.ttd?.[j]?.foto).length;return`<button class="nav" data-ke="${e(k)}/${x.tgl}"><span><b>${panjang(x.tgl)}</b></span><span class="tag${n===NT?' ok':''}">${n===NT?'Lengkap':`Tanda tangan ${n} / ${NT}`}</span></button>`}).join('')||'<p class="mut" style="margin-top:8px">Belum ada laporan.</p>'}`}
 
+const JAB={setuju:'KKM',tahu:'Nakhoda'},NT=Object.keys(TTD).length;
 const TETAP=['me','ae1','ae2','ae3','prop'];
 const pilih=(k,opsi,label)=>`<label>${label}<select data-k="${k}"><option value="">Pilih</option>${opsi.map(o=>`<option${lap.v[k]===o?' selected':''}>${o}</option>`).join('')}</select></label>`;
 const kotak=(k,label,x='',mx=14)=>`<label>${label}<input data-k="${k}" value="${e(lap.v[k])}" autocomplete="off" maxlength="${mx}" ${x}></label>`,ANGKA='inputmode="decimal"';
@@ -36,13 +37,15 @@ async function hIsi(k,tgl){const fk=rentang(`${k}|${tgl}`),tf=st('foto'),[ka,fa]
  lap=lama?.lap||{v:{},ttd:{}};
  // Laporan baru: data tetap kapal dan nama penanda tangan disalin dari laporan terdekat, tanda tangannya tidak
  if(!lama&&seb){for(const t of TETAP)if(seb.lap.v[t])lap.v[t]=seb.lap.v[t];for(const j in TTD){const{nama,jab}=seb.lap.ttd[j]||{};if(nama||jab)lap.ttd[j]={nama,jab}}}
+ // Data tetap dari kapal.js mengisi kolom yang masih kosong, kecuali laporan sudah ditandatangani
+ const D=DATA[k]||{};if(!teken().length)for(const t of TETAP)if(D[t]&&(!lama||!lap.v[t]))lap.v[t]=D[t];
  const acuan=(t,ks)=>{if(!seb||seb.tgl>tgl)return'';const v=ks.map(x=>seb.lap.v[x]||'-');return v.every(x=>x==='-')?'':`<p class="mut">${t} ${panjang(seb.tgl)}: ${e(v.join(' | '))}</p>`};
  const baris=(b,r)=>{const[no,nm,sat,tp]=r,g=b.kol.length===3?'two tiga':'two';
   const isi=b.kol.map((c,i)=>{const id=`${no}|${i}`;return tp==='lv'?pilih(id,LV,c):tp==='vis'?pilih(id,VIS,c):tp==='mk'?kotak(id+'m',c+' masuk',ANGKA,8)+kotak(id+'k',c+' keluar',ANGKA,8):kotak(id,c,tp==='t'?'':ANGKA)}).join('');
   return`<section class="it" data-no="${no}"><h3 style="margin:0">${no} ${nm}${sat?` <small>(${sat})</small>`:''}</h3><div class="${g}">${isi}</div>${no==='1.2'||no==='2.1'?acuan('Laporan',kolom(b,r)):''}${kotak(no+'|ket','Keterangan','',34)}</section>`};
  const bagian=b=>`<h2>${b.t}. ${b.judul}</h2>${b.baris.map(r=>baris(b,r)).join('')}`;
  return kepala('Daily Report Engine',`${e(k)}, ${panjang(tgl)}`,k)+
- `<div class="it" style="margin-top:0">${kotak('me','Tipe ME','autocapitalize="characters"',24)}<div class="two tiga">${[1,2,3].map(i=>kotak('ae'+i,'Tipe AE '+i,'autocapitalize="characters"',18)).join('')}</div>${pilih('prop',PROP,'Sistem propulsi')}</div>
+ `<div class="it" style="margin-top:0">${kotak('me','Tipe ME','autocapitalize="characters"',24)}${[1,2,3].map(i=>kotak('ae'+i,'Tipe AE '+i,'autocapitalize="characters"',24)).join('')}${pilih('prop',PROP,'Sistem propulsi')}</div>
  ${BAGIAN.slice(0,4).map(bagian).join('')}
  <h2>5. ROB</h2><div class="it"><h3 style="margin:0">Bahan bakar <small>(liter)</small></h3><div class="two tiga">${kotak('robawal','Total ROB awal',ANGKA)}${kotak('bunker','Volume bunker',ANGKA)}${kotak('robakhir','Total ROB akhir',ANGKA)}</div>${acuan('ROB akhir',['robakhir'])}</div>
  <div class="it"><h3 style="margin:0">Hasil sounding</h3>${TANGKI.map((t,i)=>`<div class="two">${kotak('cm'+i,t+' <small>(cm)</small>',ANGKA,8)}${kotak('lt'+i,t+' <small>(liter)</small>',ANGKA,10)}</div>`).join('')}</div>
@@ -51,7 +54,7 @@ async function hIsi(k,tgl){const fk=rentang(`${k}|${tgl}`),tf=st('foto'),[ka,fa]
  <h2>Catatan</h2><div class="it">${kotak('catatan','Catatan tambahan, boleh dikosongkan','',110)}</div>
  <h2>Foto Engine Logbook</h2><div class="it"><p class="mut">Foto dari Kamera diberi tanggal dan jam otomatis. Foto dari Galeri tidak diubah.</p><div class="two"><div class="btn alt">📷 Kamera<input type="file" accept="image/*" capture="environment" data-foto="kamera" aria-label="Kamera untuk foto Engine Logbook"></div><div class="btn alt">🖼️ Galeri<input type="file" accept="image/*" multiple data-foto="galeri" aria-label="Galeri untuk foto Engine Logbook"></div></div><div class="ft"></div></div>
  <h2>Tanda tangan</h2><p class="mut" style="margin-top:8px">Isi laporan dulu sampai selesai. Kalau isi laporan diubah, tanda tangan terhapus dan harus diulang.</p>
- ${Object.entries(TTD).map(([j,n])=>{const v=lap.ttd[j]||{};return`<div class="it" data-t="${j}"><h3 style="margin:0">${n}${j==='setuju'?' <small>(KKM)</small>':''}</h3><label>Nama<input data-tf="nama" value="${e(v.nama)}" autocomplete="off" autocapitalize="words" maxlength="40"></label>${j==='buat'?`<label>Jabatan<input data-tf="jab" value="${e(v.jab)}" placeholder="Masinis II" autocomplete="off" autocapitalize="words" maxlength="30"></label>`:''}<div class="tt"></div></div>`}).join('')}
+ ${Object.entries(TTD).map(([j,n])=>{const v=lap.ttd[j]||{};return`<div class="it" data-t="${j}"><h3 style="margin:0">${n}${JAB[j]?` <small>(${JAB[j]})</small>`:''}</h3><label>Nama<input data-tf="nama" value="${e(v.nama)}" autocomplete="off" autocapitalize="words" maxlength="40"></label>${j==='buat'?`<label>Jabatan<input data-tf="jab" value="${e(v.jab)}" placeholder="Masinis II" autocomplete="off" autocapitalize="words" maxlength="30"></label>`:''}${j==='tahu'&&D.stempel?`<p class="mut" style="margin-top:10px">Stempel kapal tercetak otomatis di kolom ini.</p><img src="${D.stempel.file}" alt="Stempel ${e(k)}" style="display:block;height:110px;margin:6px auto 0">`:''}<div class="tt"></div></div>`}).join('')}
  <div class="bar"><p class="mut" id="stat"></p><div class="two"><button class="b" id="word" style="margin-top:4px">Unduh Word</button><button class="b" id="pdf" style="margin-top:4px">Unduh PDF</button></div></div><button class="b alt" id="hapus" style="color:#b3261e;border-color:#b3261e">Hapus laporan ini</button>`}
 
 /* ---------- Foto Engine Logbook ---------- */
@@ -77,7 +80,7 @@ const pad=$('#pad'),kv=$('#pad canvas');let garis=[],padJ='';
 function lukis(g){g.lineWidth=3;g.lineCap=g.lineJoin='round';g.strokeStyle='#0b1f5c';for(const p of garis){g.beginPath();g.moveTo(...p[0]);if(p.length===1)g.lineTo(p[0][0]+.1,p[0][1]);for(let i=1;i<p.length;i++){const a=p[i],b=p[i+1]||a;g.quadraticCurveTo(a[0],a[1],(a[0]+b[0])/2,(a[1]+b[1])/2)}g.stroke()}}
 function gPad(){const r=kv.getBoundingClientRect(),s=devicePixelRatio||1;kv.width=r.width*s;kv.height=r.height*s;const g=kv.getContext('2d');g.scale(s,s);lukis(g)}
 function bukaPad(j){const v=lap.ttd[j]??={};if(!v.nama?.trim()){pesan('Isi nama dulu, lalu tanda tangan.');$(`[data-t=${j}] [data-tf=nama]`).focus();return}
- padJ=j;garis=[];$('#pad p').textContent=`${TTD[j]}: ${v.nama.trim()}`;$('#padpesan').textContent='Tanda tangan dengan jari di kotak putih.';pad.showModal();gPad()}
+ padJ=j;garis=[];$('#pad p').textContent=`${TTD[j]}${JAB[j]?` (${JAB[j]})`:''}: ${v.nama.trim()}`;$('#padpesan').textContent='Tanda tangan dengan jari di kotak putih.';pad.showModal();gPad()}
 function simpanPad(){const t=garis.flat(),x=t.map(p=>p[0]),y=t.map(p=>p[1]),x0=Math.min(...x)-4,y0=Math.min(...y)-4,w=Math.max(...x)-x0+4,h=Math.max(...y)-y0+4;
  if(t.length<5||Math.max(w,h)<40){$('#padpesan').textContent='Tanda tangan belum terlihat jelas. Coba lagi.';return}
  const s=Math.min(3,900/w,500/h),c=document.createElement('canvas');c.width=Math.round(w*s);c.height=Math.round(h*s);const g=c.getContext('2d');g.scale(s,s);g.translate(-x0,-y0);lukis(g);
@@ -96,7 +99,7 @@ async function gambar(){const g=++giliran,[k,t]=rute(),kapal=KAPAL.includes(k)?k
  const isi=kapal&&sah(t),h=isi?await hIsi(kapal,t):kapal?await hDaftar(kapal):hKapal();
  if(g!==giliran)return;$('#isi').innerHTML=h;scrollTo(0,0);if(isi){ctx={kapal,tgl:t,key:`${kapal}|${t}`};gTtd();gFoto();status()}}
 function status(){for(const r of BARIS)$(`[data-no="${r.no}"]`).classList.toggle('ok',r.k.some(ada));
- $('#stat').textContent=`${terisi()} dari ${BARIS.length} pemeriksaan sudah diisi, ${foto.length} foto. Tanda tangan ${teken().length} dari 2`}
+ $('#stat').textContent=`${terisi()} dari ${BARIS.length} pemeriksaan sudah diisi, ${foto.length} foto. Tanda tangan ${teken().length} dari ${NT}`}
 function unduh(blob,nama){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nama.replace(/[\\/:*?"<>|]+/g,'-');a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}
 
 /* ---------- Kejadian ---------- */
